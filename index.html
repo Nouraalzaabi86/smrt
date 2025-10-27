@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Smart Polymer Simulation</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at top, #e3f2fd, #f1f8e9);
+    text-align: center;
+    padding: 20px;
+  }
+
+  h1 {
+    color: #1b5e20;
+    margin-bottom: 10px;
+  }
+
+  .container {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    padding: 20px;
+    margin: auto;
+    width: 90%;
+    max-width: 900px;
+  }
+
+  .polymer {
+    width: 220px;
+    height: 220px;
+    margin: 20px auto;
+    border-radius: 50%;
+    transition: all 0.8s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .molecule {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: rgba(255,255,255,0.8);
+    border-radius: 50%;
+    animation: float 4s infinite ease-in-out;
+  }
+
+  @keyframes float {
+    0% { transform: translateY(0); opacity: 1; }
+    50% { transform: translateY(-20px); opacity: 0.7; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  .controls {
+    margin-top: 20px;
+  }
+
+  input[type=range] {
+    width: 80%;
+  }
+
+  .data {
+    margin-top: 15px;
+    font-weight: bold;
+    color: #2e7d32;
+  }
+
+  .chart {
+    margin-top: 30px;
+  }
+
+  canvas {
+    width: 100%;
+    height: 250px;
+  }
+
+  .log {
+    background: #f9fbe7;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 20px;
+    text-align: left;
+    height: 120px;
+    overflow-y: auto;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+
+<h1>Smart Polymer Color Response Simulation</h1>
+<div class="container">
+  <div class="polymer" id="polymer"></div>
+
+  <div class="controls">
+    <label for="pH">pH Level: <span id="pHValue">7</span></label><br>
+    <input type="range" id="pH" min="0" max="14" step="0.1" value="7"><br><br>
+
+    <label for="temp">Temperature (°C): <span id="tempValue">25</span></label><br>
+    <input type="range" id="temp" min="0" max="100" step="1" value="25"><br><br>
+
+    <label for="env">Environment Humidity (%): <span id="envValue">50</span></label><br>
+    <input type="range" id="env" min="0" max="100" step="1" value="50">
+  </div>
+
+  <div class="data" id="dataDisplay">
+    Sensitivity: Moderate | Reversibility: Stable | Diagnostic Potential: High
+  </div>
+
+  <div class="chart">
+    <canvas id="responseChart"></canvas>
+  </div>
+
+  <div class="log" id="logBox"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const polymer = document.getElementById('polymer');
+  const pHSlider = document.getElementById('pH');
+  const tempSlider = document.getElementById('temp');
+  const envSlider = document.getElementById('env');
+  const pHValue = document.getElementById('pHValue');
+  const tempValue = document.getElementById('tempValue');
+  const envValue = document.getElementById('envValue');
+  const dataDisplay = document.getElementById('dataDisplay');
+  const logBox = document.getElementById('logBox');
+
+  // Create floating molecules
+  for (let i = 0; i < 25; i++) {
+    const mol = document.createElement('div');
+    mol.classList.add('molecule');
+    mol.style.left = Math.random() * 200 + 'px';
+    mol.style.top = Math.random() * 200 + 'px';
+    mol.style.animationDelay = (Math.random() * 4) + 's';
+    polymer.appendChild(mol);
+  }
+
+  const ctx = document.getElementById('responseChart').getContext('2d');
+  const chartData = {
+    labels: [],
+    datasets: [{
+      label: 'Color Intensity (a.u.)',
+      data: [],
+      borderColor: '#1b5e20',
+      backgroundColor: 'rgba(27,94,32,0.2)',
+      fill: true,
+      tension: 0.3
+    }]
+  };
+
+  const responseChart = new Chart(ctx, {
+    type: 'line',
+    data: chartData,
+    options: {
+      scales: {
+        y: { beginAtZero: true, max: 100 }
+      }
+    }
+  });
+
+  function updatePolymer() {
+    const pH = parseFloat(pHSlider.value);
+    const temp = parseFloat(tempSlider.value);
+    const env = parseFloat(envSlider.value);
+    pHValue.textContent = pH.toFixed(1);
+    tempValue.textContent = temp;
+    envValue.textContent = env;
+
+    // Color logic: hue changes with pH, brightness with temperature, saturation with humidity
+    const hue = 240 - (pH * 17);
+    const saturation = 40 + (env / 1.5);
+    const brightness = 45 + (temp / 2);
+    polymer.style.backgroundColor = `hsl(${hue}, ${saturation}%, ${brightness}%)`;
+
+    // Polymer expansion/contraction
+    const scale = 1 + (temp - 25) / 80 + (env - 50) / 200;
+    polymer.style.transform = `scale(${scale})`;
+
+    // Data logic
+    let sensitivity = (pH < 4 || pH > 10 || temp > 70) ? "High" : "Moderate";
+    let reversibility = (temp > 80 || env > 80) ? "Reduced" : "Stable";
+    let diagnostic = (pH > 6 && pH < 8 && temp < 40 && env < 70) ? "High" : "Variable";
+
+    dataDisplay.textContent = `Sensitivity: ${sensitivity} | Reversibility: ${reversibility} | Diagnostic Potential: ${diagnostic}`;
+
+    // Chart update
+    const intensity = Math.abs(50 - brightness) + Math.abs(7 - pH) * 3 + env / 5;
+    chartData.labels.push(`pH ${pH.toFixed(1)}, T ${temp}°C, H ${env}%`);
+    chartData.datasets[0].data.push(intensity);
+    if (chartData.labels.length > 15) {
+      chartData.labels.shift();
+      chartData.datasets[0].data.shift();
+    }
+    responseChart.update();
+
+    // Log updates
+    const logEntry = `pH: ${pH.toFixed(1)}, Temp: ${temp}°C, Humidity: ${env}%, Intensity: ${intensity.toFixed(1)}, Sensitivity: ${sensitivity}`;
+    const logLine = document.createElement('div');
+    logLine.textContent = logEntry;
+    logBox.prepend(logLine);
+    if (logBox.childNodes.length > 20) logBox.removeChild(logBox.lastChild);
+  }
+
+  pHSlider.addEventListener('input', updatePolymer);
+  tempSlider.addEventListener('input', updatePolymer);
+  envSlider.addEventListener('input', updatePolymer);
+
+  updatePolymer();
+</script>
+
+</body>
+</html>
